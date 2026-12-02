@@ -1,0 +1,34 @@
+#!/bin/sh
+# Refuse un fichier .env, une clé privée ou un fichier de plus de 5 Mo.
+limite=5242880
+fichier_erreurs=$(mktemp)
+ 
+git diff --cached --name-only --diff-filter=ACM | while IFS= read -r f; do
+  nom=$(basename "$f")
+ 
+  case "$nom" in
+    .env|.env.*)
+      case "$nom" in
+        .env.example|.env.sample) ;;
+        *) echo "Refusé : $f (fichier .env)" >&2; echo 1 >> "$fichier_erreurs" ;;
+      esac ;;
+    *.pem|*.key|id_rsa|id_ed25519|id_ecdsa)
+      echo "Refusé : $f (clé privée probable)" >&2; echo 1 >> "$fichier_erreurs" ;;
+  esac
+ 
+  if git show ":$f" | grep -aq -e '-----BEGIN [A-Z ]*PRIVATE KEY-----'; then
+    echo "Refusé : $f contient une clé privée" >&2; echo 1 >> "$fichier_erreurs"
+  fi
+ 
+  taille=$(git cat-file -s ":$f")
+  if [ "$taille" -gt "$limite" ]; then
+    echo "Refusé : $f dépasse 5 Mo" >&2; echo 1 >> "$fichier_erreurs"
+  fi
+done
+ 
+if [ -s "$fichier_erreurs" ]; then
+  rm -f "$fichier_erreurs"
+  exit 1
+fi
+rm -f "$fichier_erreurs"
+exit 0
