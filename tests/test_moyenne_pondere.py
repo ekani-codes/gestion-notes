@@ -14,7 +14,7 @@ def test_sans_coefficients_comportement_inchange():
 def test_coefficients_de_longueur_differente():
     with pytest.raises(ValueError, match="autant de coefficients"):
         moyenne([10, 12], [1])
-        
+
 
 def test_coefficients_nuls():
     with pytest.raises(ValueError, match="nulle"):
